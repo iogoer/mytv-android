@@ -22,6 +22,11 @@ data class IptvSource(
      * 是否本地
      */
     val isLocal: Boolean = false,
+
+    /**
+     * 是否启用（启用后与其它已启用直播源同时在线，频道会合并）
+     */
+    val enabled: Boolean = true,
 ) {
     companion object {
         fun IptvSource.needExternalStoragePermission(): Boolean {

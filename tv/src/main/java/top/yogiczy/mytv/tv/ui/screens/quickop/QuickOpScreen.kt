@@ -48,6 +48,7 @@ import top.yogiczy.mytv.core.data.entities.channel.ChannelList
 import top.yogiczy.mytv.core.data.entities.epg.EpgList
 import top.yogiczy.mytv.core.data.entities.epg.EpgList.Companion.recentProgramme
 import top.yogiczy.mytv.core.data.entities.epg.EpgProgramme
+import top.yogiczy.mytv.core.data.entities.iptvsource.IptvSource
 import top.yogiczy.mytv.core.data.entities.iptvsource.IptvSourceList
 import top.yogiczy.mytv.core.data.repositories.iptv.IptvRepository
 import top.yogiczy.mytv.tv.ui.material.LocalPopupManager
@@ -166,7 +167,12 @@ fun QuickOpScreeIptvSource(
     val coroutineScope = rememberCoroutineScope()
     val mainViewModel: MainViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
-    val currentIptvSource = settingsViewModel.iptvSourceCurrent
+    val onlineSources = settingsViewModel.iptvSourceList.filter { it.enabled && it.url.isNotBlank() }
+    val iptvSourceTitle = when {
+        onlineSources.isEmpty() -> "未添加直播源"
+        onlineSources.size == 1 -> onlineSources.first().name.ifBlank { "未命名" }
+        else -> "${onlineSources.first().name.ifBlank { "未命名" }} 等${onlineSources.size}个"
+    }
 
     var isIptvSourceScreenVisible by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
@@ -211,7 +217,7 @@ fun QuickOpScreeIptvSource(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(currentIptvSource.name)
+            Text(iptvSourceTitle)
             if (isFocused) Icon(Icons.Default.SyncAlt, contentDescription = null)
         }
     }
@@ -222,23 +228,23 @@ fun QuickOpScreeIptvSource(
     ) {
         IptvSourceScreen(
             iptvSourceListProvider = { settingsViewModel.iptvSourceList },
-            currentIptvSourceProvider = { settingsViewModel.iptvSourceCurrent },
-            onIptvSourceSelected = {
-                isIptvSourceScreenVisible = false
-                if (settingsViewModel.iptvSourceCurrent != it) {
-                    settingsViewModel.iptvSourceCurrent = it
+            onIptvSourceListChanged = { newList ->
+                val oldList = settingsViewModel.iptvSourceList
+                if (newList != oldList) {
+                    settingsViewModel.iptvSourceList = newList
+                    settingsViewModel.iptvSourceCurrent =
+                        newList.firstOrNull { it.enabled && it.url.isNotBlank() } ?: IptvSource()
                     settingsViewModel.iptvLastChannelIdx = 0
                     settingsViewModel.iptvChannelGroupHiddenList = emptySet()
-                    coroutineScope.launch {
-                        IptvRepository(settingsViewModel.iptvSourceCurrent).clearCache()
+                    oldList.filter { old ->
+                        newList.none { it.url == old.url && it.isLocal == old.isLocal }
+                    }.forEach { removed ->
+                        coroutineScope.launch { IptvRepository(removed).clearCache() }
                     }
                     mainViewModel.init()
                 }
             },
-            onIptvSourceDeleted = {
-                settingsViewModel.iptvSourceList =
-                    IptvSourceList(settingsViewModel.iptvSourceList - it)
-            },
+            onClose = { isIptvSourceScreenVisible = false },
         )
     }
 }

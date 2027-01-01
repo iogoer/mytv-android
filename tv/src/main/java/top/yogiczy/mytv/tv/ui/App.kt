@@ -54,7 +54,7 @@ fun App(
     onBackPressed: () -> Unit = {},
     settingsViewModel: SettingsViewModel = viewModel(),
 ) {
-    if (settingsViewModel.iptvSourceCurrent.needExternalStoragePermission()) {
+    if (settingsViewModel.iptvSourceList.any { it.enabled && it.url.isNotBlank() && it.needExternalStoragePermission() }) {
         requestExternalStoragePermission()
     }
 

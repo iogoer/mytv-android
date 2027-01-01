@@ -341,7 +341,10 @@ fun MainContent(
             onClearCache = {
                 settingsViewModel.iptvPlayableHostList = emptySet()
                 coroutineScope.launch {
-                    IptvRepository(settingsViewModel.iptvSourceCurrent).clearCache()
+                    settingsViewModel.iptvSourceList.forEach { IptvRepository(it).clearCache() }
+                    if (settingsViewModel.iptvSourceCurrent.url.isNotBlank()) {
+                        IptvRepository(settingsViewModel.iptvSourceCurrent).clearCache()
+                    }
                     EpgRepository(settingsViewModel.epgSourceCurrent).clearCache()
                     Snackbar.show("缓存已清除，请重启应用")
                 }
