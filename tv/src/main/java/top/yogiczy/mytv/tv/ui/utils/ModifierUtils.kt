@@ -14,12 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
@@ -42,8 +44,20 @@ fun Modifier.ifElse(
 
 fun Modifier.focusOnLaunched(key: Any = Unit): Modifier = composed {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(key) { focusRequester.saveRequestFocus() }
-    focusRequester(focusRequester)
+    var focused by remember { mutableStateOf(false) }
+    LaunchedEffect(key) {
+        focused = false
+        // 新界面/弹层刚组合时节点可能尚未完成布局，requestFocus 会失败；
+        // 逐帧重试直到真正获得焦点（最多 10 帧），保证打开后立刻能用方向键/确定键操作
+        repeat(10) {
+            withFrameNanos { }
+            if (focused) return@LaunchedEffect
+            focusRequester.saveRequestFocus()
+        }
+    }
+    this
+        .onFocusChanged { if (it.isFocused || it.hasFocus) focused = true }
+        .focusRequester(focusRequester)
 }
 
 fun Modifier.focusOnLaunchedSaveable(key: Any = Unit): Modifier = composed {
@@ -61,10 +75,16 @@ fun Modifier.focusOnLaunchedSaveable(key: Any = Unit): Modifier = composed {
 fun Modifier.handleKeyEvents(
     onKeyTap: Map<Int, (() -> Unit)?> = emptyMap(),
     onKeyLongTap: Map<Int, (() -> Unit)?> = emptyMap(),
+    enabled: () -> Boolean = { true },
+    onClick: (() -> Unit)? = null,
 ): Modifier {
     val keyDownMap = mutableMapOf<Int, Boolean>()
 
-    return onPreviewKeyEvent {
+    val keyModifier = onPreviewKeyEvent {
+        if (!enabled()) {
+            keyDownMap.clear()
+            return@onPreviewKeyEvent false
+        }
         when (it.nativeKeyEvent.action) {
             KeyEvent.ACTION_DOWN -> {
                 if (it.nativeKeyEvent.repeatCount == 0) {
@@ -84,6 +104,14 @@ fun Modifier.handleKeyEvents(
         }
 
         false
+    }
+
+    // 鼠标点击只对未自带点击能力（如自定义 Box）的组件按需挂载，
+    // 避免 pointerInput 抢走 Button/ListItem 自身的 onClick 导致鼠标点不动
+    return if (onClick != null) {
+        keyModifier.then(Modifier.clickableNoIndication(onClick = onClick))
+    } else {
+        keyModifier
     }
 }
 
@@ -168,6 +196,8 @@ fun Modifier.handleKeyEvents(
     onLongSelect: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     onNumber: ((Int) -> Unit)? = null,
+    enabled: () -> Boolean = { true },
+    onClick: (() -> Unit)? = null,
 ) = handleKeyEvents(
     onKeyTap = mapOf(
         KeyEvent.KEYCODE_DPAD_LEFT to onLeft,
@@ -223,12 +253,9 @@ fun Modifier.handleKeyEvents(
         KeyEvent.KEYCODE_NUMPAD_ENTER to onLongSelect,
         KeyEvent.KEYCODE_DPAD_CENTER to onLongSelect,
     ),
+    enabled = enabled,
+    onClick = onClick,
 )
-    .clickableNoIndication(
-        onClick = onSelect,
-        onLongClick = onLongSelect,
-        onDoubleClick = onSettings,
-    )
 
 fun Modifier.handleKeyEvents(
     isFocused: () -> Boolean,
@@ -245,6 +272,8 @@ fun Modifier.handleKeyEvents(
     onLongSelect: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     onNumber: ((Int) -> Unit)? = null,
+    enabled: () -> Boolean = { true },
+    onClick: (() -> Unit)? = null,
 ) = handleKeyEvents(
     onLeft = onLeft?.let { { if (isFocused()) it() else focusRequester.saveRequestFocus() } },
     onLongLeft = onLongLeft?.let { { if (isFocused()) it() else focusRequester.saveRequestFocus() } },
@@ -258,6 +287,8 @@ fun Modifier.handleKeyEvents(
     onLongSelect = onLongSelect?.let { { if (isFocused()) it() else focusRequester.saveRequestFocus() } },
     onSettings = onSettings?.let { { if (isFocused()) it() else focusRequester.saveRequestFocus() } },
     onNumber = onNumber?.let { { num -> if (isFocused()) it(num) else focusRequester.saveRequestFocus() } },
+    enabled = enabled,
+    onClick = onClick,
 )
 
 fun Modifier.captureBackKey(onBackPressed: () -> Unit) = this.onPreviewKeyEvent {

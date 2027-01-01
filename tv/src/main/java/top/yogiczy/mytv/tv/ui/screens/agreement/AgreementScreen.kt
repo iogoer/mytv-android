@@ -79,18 +79,14 @@ fun AgreementScreen(
                     ) {
                         Button(
                             modifier = Modifier
-                                .focusOnLaunched()
-                                .handleKeyEvents(onSelect = onAgree)
-                                .pointerInput(Unit) {
-                                    detectTapGestures(onTap = {
-                                        onDisableUiFocusOptimize()
-                                        onAgree()
-                                    })
-                                },
+                                .focusOnLaunched(),
                             colors = ButtonDefaults.colors(
                                 containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                             ),
-                            onClick = { },
+                            onClick = {
+                                onDisableUiFocusOptimize()
+                                onAgree()
+                            },
                         ) {
                             Text("已阅读并同意")
                         }
@@ -98,12 +94,10 @@ fun AgreementScreen(
                         Spacer(modifier = Modifier.width(12.dp))
 
                         Button(
-                            modifier = Modifier
-                                .handleKeyEvents(onSelect = onDisagree),
                             colors = ButtonDefaults.colors(
                                 containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
                             ),
-                            onClick = { },
+                            onClick = onDisagree,
                         ) {
                             Text("退出应用")
                         }

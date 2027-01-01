@@ -1,7 +1,5 @@
 package top.yogiczy.mytv.tv.ui.screens.quickop
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,12 +23,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -92,6 +91,10 @@ fun QuickOpScreen(
     Box(
         modifier = modifier
             .captureBackKey { onClose() }
+            .onPreviewKeyEvent {
+                if (it.type == KeyEventType.KeyDown) screenAutoCloseState.active()
+                false
+            }
             .pointerInput(Unit) { detectTapGestures { onClose() } }
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background.copy(alpha = 0.5f)),
@@ -179,23 +182,10 @@ fun QuickOpScreeIptvSource(
     val popupManager = LocalPopupManager.current
     val focusRequester = remember { FocusRequester() }
 
-    val alpha = remember { Animatable(1f) }
-    LaunchedEffect(isFocused) {
-        if (isFocused) {
-            while (true) {
-                alpha.animateTo(0.2f, tween(durationMillis = 1000))
-                alpha.animateTo(1f, tween(durationMillis = 1000))
-            }
-        } else {
-            alpha.animateTo(1f)
-        }
-    }
-
     Surface(
         modifier = modifier
             .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-            .focusRequester(focusRequester)
-            .alpha(alpha.value),
+            .focusRequester(focusRequester),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             focusedContainerColor = Color.Transparent,

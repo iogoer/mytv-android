@@ -97,6 +97,17 @@ fun MainContent(
                 .popupable()
                 .captureBackKey { onBackPressed() }
                 .handleKeyEvents(
+                // 有弹层（快捷操作栏、设置、节目单等）打开时，主界面的方向/确定键不再响应，
+                // 避免按键被主界面误当成换台/换线路，导致弹层内卡顿或选不动
+                enabled = {
+                    !mainContentState.isQuickOpScreenVisible &&
+                    !mainContentState.isSettingsScreenVisible &&
+                    !mainContentState.isEpgScreenVisible &&
+                    !mainContentState.isChannelUrlScreenVisible &&
+                    !mainContentState.isVideoPlayerControllerScreenVisible &&
+                    !mainContentState.isVideoPlayerDisplayModeScreenVisible &&
+                    !mainContentState.isChannelScreenVisible
+                },
                 onUp = {
                     if (settingsViewModel.iptvChannelChangeFlip) mainContentState.changeCurrentChannelToNext()
                     else mainContentState.changeCurrentChannelToPrev()

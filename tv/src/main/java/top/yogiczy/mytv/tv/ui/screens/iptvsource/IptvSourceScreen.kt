@@ -414,6 +414,7 @@ private fun IptvSourceScanPanel(
                     isFocused = { isFocused },
                     focusRequester = focusRequester,
                     onSelect = onSelect,
+                    onClick = onSelect,
                 )
                 .border(
                     width = 2.dp,
@@ -452,6 +453,7 @@ private fun IptvSourceModeChip(
                 isFocused = { isFocused },
                 focusRequester = focusRequester,
                 onSelect = onClick,
+                onClick = onClick,
             )
             .background(
                 color = if (selected) MaterialTheme.colorScheme.primaryContainer
@@ -515,6 +517,7 @@ private fun IptvSourceRow(
                     focusRequester = focusRequester,
                     onSelect = onToggle,
                     onLongSelect = onEdit,
+                    onClick = onToggle,
                 )
                 .background(
                     color = MaterialTheme.colorScheme.surfaceVariant,
@@ -583,6 +586,7 @@ private fun IptvSourceActionButton(
                 isFocused = { isFocused },
                 focusRequester = focusRequester,
                 onSelect = { if (enabled) onClick() },
+                onClick = { if (enabled) onClick() },
             )
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -627,6 +631,7 @@ private fun IptvSourceBottomButton(
                 isFocused = { isFocused },
                 focusRequester = focusRequester,
                 onSelect = onClick,
+                onClick = onClick,
             )
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,

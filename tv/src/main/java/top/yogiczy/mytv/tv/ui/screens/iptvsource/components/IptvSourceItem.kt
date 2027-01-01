@@ -42,11 +42,10 @@ fun IptvSourceItem(
             .ifElse(isSelected, Modifier.focusOnLaunchedSaveable())
             .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .handleKeyEvents(
-                onSelect = onSelected,
                 onLongSelect = onDeleted,
             ),
         selected = false,
-        onClick = {},
+        onClick = onSelected,
         headlineContent = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

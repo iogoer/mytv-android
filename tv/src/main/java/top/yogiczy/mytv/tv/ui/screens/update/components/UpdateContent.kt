@@ -58,24 +58,21 @@ fun UpdateContent(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 WideButton(
                     modifier = Modifier
-                        .focusOnLaunched()
-                        .handleKeyEvents(onSelect = onUpdateAndInstall),
-                    onClick = { },
+                        .focusOnLaunched(),
+                    onClick = onUpdateAndInstall,
                     title = { Text("立即更新") },
                 )
 
                 WideButton(
-                    modifier = Modifier.handleKeyEvents(onSelect = onDismissRequest),
-                    onClick = { },
+                    onClick = onDismissRequest,
                     title = { Text("忽略") },
                 )
             }
         } else {
             WideButton(
                 modifier = Modifier
-                    .focusOnLaunched()
-                    .handleKeyEvents(onSelect = onDismissRequest),
-                onClick = { },
+                    .focusOnLaunched(),
+                onClick = onDismissRequest,
                 title = { Text("当前为最新版本") },
             )
         }

@@ -270,28 +270,24 @@ private fun SnackbarUIPreview() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 WideButton(
-                    onClick = {},
-                    modifier = Modifier.handleKeyEvents(onSelect = {
-                        Snackbar.show("显示新snackbar")
-                    }),
+                    onClick = { Snackbar.show("显示新snackbar") },
                 ) {
                     Text("显示新snackbar")
                 }
 
                 WideButton(
-                    onClick = {},
-                    modifier = Modifier.handleKeyEvents(onSelect = {
+                    onClick = {
                         Snackbar.show(
                             "显示snackbar(id=test)",
                             id = "test",
                         )
-                    }),
+                    },
                 ) {
                     Text("显示snackbar(id=test)")
                 }
 
                 WideButton(
-                    modifier = Modifier.handleKeyEvents(onSelect = {
+                    onClick = {
                         Snackbar.show(
                             "改变snackbar(id=test)",
                             showLeadingIcon = false,
@@ -301,8 +297,7 @@ private fun SnackbarUIPreview() {
                             type = SnackbarType.PRIMARY,
                             id = "test",
                         )
-                    }),
-                    onClick = { },
+                    },
                 ) {
                     Text("改变snackbar(id=test)")
                 }
