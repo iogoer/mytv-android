@@ -147,7 +147,6 @@ object Configs {
         VIDEO_PLAYER_STOP_PREVIOUS_MEDIA_ITEM,
 
         /** 播放器 跳过同一VSync渲染多帧 */
-        VIDEO_PLAYER_SKIP_MULTIPLE_FRAMES_ON_SAME_VSYNC,
     }
 
     /** ==================== 应用 ==================== */
@@ -196,7 +195,7 @@ object Configs {
     /** 当前直播源 */
     var iptvSourceCurrent: IptvSource
         get() = Json.decodeFromString(SP.getString(KEY.IPTV_SOURCE_CURRENT.name, "")
-            .ifBlank { Json.encodeToString(Constants.IPTV_SOURCE_LIST.first()) })
+            .ifBlank { Json.encodeToString(Constants.IPTV_SOURCE_LIST.firstOrNull() ?: IptvSource()) })
         set(value) = SP.putString(KEY.IPTV_SOURCE_CURRENT.name, Json.encodeToString(value))
 
     /** 直播源列表 */
@@ -382,11 +381,6 @@ object Configs {
     var videoPlayerStopPreviousMediaItem: Boolean
         get() = SP.getBoolean(KEY.VIDEO_PLAYER_STOP_PREVIOUS_MEDIA_ITEM.name, true)
         set(value) = SP.putBoolean(KEY.VIDEO_PLAYER_STOP_PREVIOUS_MEDIA_ITEM.name, value)
-
-    /** 播放器 跳过同一VSync渲染多帧 */
-    var videoPlayerSkipMultipleFramesOnSameVSync: Boolean
-        get() = SP.getBoolean(KEY.VIDEO_PLAYER_SKIP_MULTIPLE_FRAMES_ON_SAME_VSYNC.name, false)
-        set(value) = SP.putBoolean(KEY.VIDEO_PLAYER_SKIP_MULTIPLE_FRAMES_ON_SAME_VSYNC.name, value)
 
     enum class UiTimeShowMode(val value: Int) {
         /** 隐藏 */

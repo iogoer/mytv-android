@@ -21,19 +21,9 @@ object Constants {
 
     /**
      * IPTV直播源
+     * 已清空内置直播源：列表只保留用户自行添加的自定义直播源
      */
-    val IPTV_SOURCE_LIST = IptvSourceList(
-        listOf(
-            IptvSource(
-                name = "默认直播源 fanmingming（IPV6）",
-                url = "https://live.fanmingming.com/tv/m3u/ipv6.m3u",
-            ),
-            IptvSource(
-                name = "默认直播源 yuanzl77（IPV4/IPV6）",
-                url = "https://ghp.ci/https://raw.githubusercontent.com/yuanzl77/IPTV/main/live.m3u",
-            ),
-        )
-    )
+    val IPTV_SOURCE_LIST = IptvSourceList()
 
     /**
      * IPTV源缓存时间（毫秒）

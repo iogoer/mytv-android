@@ -3,6 +3,7 @@ package top.yogiczy.mytv.tv.ui.screens.settings.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yogiczy.mytv.core.data.entities.channel.ChannelGroupList
 import top.yogiczy.mytv.core.data.entities.iptvsource.IptvSourceList
@@ -126,12 +128,16 @@ fun SettingsCategoryIptv(
                 modifier = Modifier.focusRequester(focusRequester),
                 headlineContent = "自定义直播源",
                 trailingContent = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Tag(if (currentIptvSource.isLocal) "本地" else "远程")
-                        Text(currentIptvSource.name)
+                    if (currentIptvSource.url.isBlank()) {
+                        Text("未添加")
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Tag(if (currentIptvSource.isLocal) "本地" else "远程")
+                            Text(currentIptvSource.name.ifBlank { "未命名" })
+                        }
                     }
                 },
                 onSelected = {
@@ -140,6 +146,27 @@ fun SettingsCategoryIptv(
                 },
                 remoteConfig = true,
             )
+
+            // 手机扫码推送直播源后，把 Configs 中的最新列表同步回界面
+            LaunchedEffect(isIptvSourceScreenVisible) {
+                while (isIptvSourceScreenVisible) {
+                    val latestList = Configs.iptvSourceList
+                    if (latestList != settingsViewModel.iptvSourceList) {
+                        settingsViewModel.iptvSourceList = latestList
+                    }
+                    val latestCurrent = Configs.iptvSourceCurrent
+                    if (latestCurrent != settingsViewModel.iptvSourceCurrent) {
+                        settingsViewModel.iptvSourceCurrent = latestCurrent
+                        settingsViewModel.iptvLastChannelIdx = 0
+                        settingsViewModel.iptvChannelGroupHiddenList = emptySet()
+                        coroutineScope.launch {
+                            IptvRepository(settingsViewModel.iptvSourceCurrent).clearCache()
+                        }
+                        mainViewModel.init()
+                    }
+                    delay(1000)
+                }
+            }
 
             SimplePopup(
                 visibleProvider = { isIptvSourceScreenVisible },
@@ -159,6 +186,18 @@ fun SettingsCategoryIptv(
                             }
                             mainViewModel.init()
                         }
+                    },
+                    onIptvSourceAdded = {
+                        settingsViewModel.iptvSourceList =
+                            IptvSourceList(settingsViewModel.iptvSourceList + it)
+                        isIptvSourceScreenVisible = false
+                        settingsViewModel.iptvSourceCurrent = it
+                        settingsViewModel.iptvLastChannelIdx = 0
+                        settingsViewModel.iptvChannelGroupHiddenList = emptySet()
+                        coroutineScope.launch {
+                            IptvRepository(settingsViewModel.iptvSourceCurrent).clearCache()
+                        }
+                        mainViewModel.init()
                     },
                     onIptvSourceDeleted = {
                         settingsViewModel.iptvSourceList =

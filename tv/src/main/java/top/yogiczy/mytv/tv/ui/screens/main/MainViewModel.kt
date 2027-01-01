@@ -37,6 +37,10 @@ class MainViewModel : ViewModel() {
 
     fun init() {
         viewModelScope.launch {
+            if (Configs.iptvSourceCurrent.url.isBlank()) {
+                _uiState.value = MainUiState.Error("尚未添加直播源，请前往「系统设置-直播源-自定义直播源」扫码添加或粘贴添加")
+                return@launch
+            }
             _uiState.value = MainUiState.Loading()
             refreshChannel()
             refreshEpg()
