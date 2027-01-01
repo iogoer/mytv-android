@@ -49,6 +49,9 @@ object Configs {
         /** 直播源列表 */
         IPTV_SOURCE_LIST,
 
+        /** 直播源选择模式：true=多线（可同时勾选多个源在线），false=单线（仅一个源在线） */
+        IPTV_MULTI_LINE_MODE,
+
         /** 直播源缓存时间（毫秒） */
         IPTV_SOURCE_CACHE_TIME,
 
@@ -205,6 +208,11 @@ object Configs {
         )
         set(value) = SP.putString(KEY.IPTV_SOURCE_LIST.name, Json.encodeToString(value))
 
+    /** 直播源选择模式：true=多线（可同时勾选多个源在线），false=单线（仅一个源在线） */
+    var iptvMultiLineMode: Boolean
+        get() = SP.getBoolean(KEY.IPTV_MULTI_LINE_MODE.name, true)
+        set(value) = SP.putBoolean(KEY.IPTV_MULTI_LINE_MODE.name, value)
+
     /** 直播源缓存时间（毫秒） */
     var iptvSourceCacheTime: Long
         get() = SP.getLong(KEY.IPTV_SOURCE_CACHE_TIME.name, Constants.IPTV_SOURCE_CACHE_TIME)
@@ -260,8 +268,16 @@ object Configs {
 
     /** 当前节目单来源 */
     var epgSourceCurrent: EpgSource
-        get() = Json.decodeFromString(SP.getString(KEY.EPG_SOURCE_CURRENT.name, "")
-            .ifBlank { Json.encodeToString(Constants.EPG_SOURCE_LIST.first()) })
+        get() {
+            val decoded = Json.decodeFromString<EpgSource>(
+                SP.getString(KEY.EPG_SOURCE_CURRENT.name, "")
+                    .ifBlank { Json.encodeToString(Constants.EPG_SOURCE_LIST.firstOrNull() ?: EpgSource()) }
+            )
+            // 旧版本默认节目单已移除：自动迁移到新的默认节目单
+            return if (decoded.url in Constants.LEGACY_DEFAULT_EPG_URLS) {
+                Constants.EPG_SOURCE_LIST.firstOrNull() ?: decoded
+            } else decoded
+        }
         set(value) = SP.putString(KEY.EPG_SOURCE_CURRENT.name, Json.encodeToString(value))
 
     /** 节目单来源列表 */

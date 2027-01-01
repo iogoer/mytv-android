@@ -24,7 +24,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,6 +48,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,16 +67,17 @@ import top.yogiczy.mytv.tv.ui.material.SnackbarType
 import top.yogiczy.mytv.tv.ui.screens.components.Qrcode
 import top.yogiczy.mytv.tv.ui.theme.MyTVTheme
 import top.yogiczy.mytv.tv.ui.tooling.PreviewWithLayoutGrids
+import top.yogiczy.mytv.tv.ui.utils.Configs
 import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import top.yogiczy.mytv.tv.ui.utils.saveRequestFocus
 import top.yogiczy.mytv.tv.utlis.HttpServer
 import java.io.File
 
 /**
- * 自定义直播源管理界面（参考「订阅管理 · 列表订阅」排版）：
- * 左侧「扫码输入」二维码；右侧直播源列表，每行 = 启用开关 + 名称/地址两行 + 编辑/复制/删除/上移；
- * 底部为「粘贴地址添加」（弹出自定义名称栏 + 地址栏表单）与「手动添加」。
- * 支持同时开启多个直播源在线，频道按分组/频道名自动合并。
+ * 自定义直播源管理界面（参考酷9「列表订阅 · 网络订阅」排版）：
+ * 左侧「扫码输入」二维码 + 地址；右侧「网络订阅」标题 + 列表，每行 =「✓ 名称」圆角按钮 + 复制 / 删除 / 上移；
+ * 底部为标签式按钮「网络订阅 | 粘贴添加 | 手动添加」。
+ * 支持「单线 / 多线」选择模式：单线仅一个直播源在线；多线可同时勾选多个直播源，频道自动合并线路。
  */
 @Composable
 fun IptvSourceScreen(
@@ -90,6 +91,12 @@ fun IptvSourceScreen(
     val serverUrl = HttpServer.serverUrl
 
     var form by remember { mutableStateOf<IptvSourceForm?>(null) }
+    var multiLine by remember { mutableStateOf(Configs.iptvMultiLineMode) }
+
+    fun applyList(newList: IptvSourceList, preferredActiveUrl: String? = null) {
+        val normalized = if (multiLine) newList else singleModeList(newList, preferredActiveUrl)
+        onIptvSourceListChanged(normalized)
+    }
 
     Drawer(
         position = DrawerPosition.Bottom,
@@ -100,6 +107,7 @@ fun IptvSourceScreen(
             IptvSourceMainPanel(
                 modifier = modifier.fillMaxWidth(),
                 iptvSourceList = iptvSourceList,
+                multiLine = multiLine,
                 serverUrl = serverUrl,
                 onCopyServerUrl = {
                     clipboardManager.setText(AnnotatedString(serverUrl))
@@ -125,15 +133,39 @@ fun IptvSourceScreen(
                         address = source.url,
                     )
                 },
-                onToggleEnabled = { index, source ->
-                    val updated = iptvSourceList.toMutableList()
-                    val toggled = source.copy(enabled = !source.enabled)
-                    updated[index] = toggled
-                    onIptvSourceListChanged(IptvSourceList(updated))
-                    Snackbar.show(
-                        if (toggled.enabled) "已开启直播源：${source.name.ifBlank { "未命名" }}"
-                        else "已关闭直播源：${source.name.ifBlank { "未命名" }}"
-                    )
+                onToggle = { index, source ->
+                    val label = source.name.ifBlank { "未命名" }
+                    if (multiLine) {
+                        val updated = iptvSourceList.toMutableList()
+                        val toggled = source.copy(enabled = !source.enabled)
+                        updated[index] = toggled
+                        onIptvSourceListChanged(IptvSourceList(updated))
+                        Snackbar.show(if (toggled.enabled) "已选中直播源：$label" else "已取消选中：$label")
+                    } else {
+                        if (source.enabled) {
+                            Snackbar.show("当前已选中：$label")
+                        } else {
+                            applyList(
+                                IptvSourceList(iptvSourceList.map {
+                                    it.copy(enabled = it.url == source.url && it.isLocal == source.isLocal)
+                                })
+                            )
+                            Snackbar.show("已切换直播源：$label")
+                        }
+                    }
+                },
+                onSetMultiLine = { target ->
+                    if (target != multiLine) {
+                        multiLine = target
+                        Configs.iptvMultiLineMode = target
+                        if (!target) {
+                            applyList(IptvSourceList(iptvSourceList))
+                        }
+                        Snackbar.show(
+                            if (target) "已切换为多线模式：可同时选中多个直播源在线"
+                            else "已切换为单线模式：仅一个直播源在线"
+                        )
+                    }
                 },
                 onCopy = { source ->
                     clipboardManager.setText(AnnotatedString(source.url))
@@ -142,7 +174,7 @@ fun IptvSourceScreen(
                 onDelete = { index, source ->
                     val updated = iptvSourceList.toMutableList()
                     updated.removeAt(index)
-                    onIptvSourceListChanged(IptvSourceList(updated))
+                    applyList(IptvSourceList(updated))
                     Snackbar.show("已删除直播源：${source.name.ifBlank { "未命名" }}")
                 },
                 onMoveUp = { index ->
@@ -150,7 +182,7 @@ fun IptvSourceScreen(
                         val moved = iptvSourceList.toMutableList()
                         val item = moved.removeAt(index)
                         moved.add(index - 1, item)
-                        onIptvSourceListChanged(IptvSourceList(moved))
+                        applyList(IptvSourceList(moved))
                     }
                 },
             )
@@ -164,7 +196,19 @@ fun IptvSourceScreen(
                     when (val result = saveSourceForm(currentForm, iptvSourceList)) {
                         is FormSaveResult.Error -> Snackbar.show(result.message, type = SnackbarType.ERROR)
                         is FormSaveResult.Success -> {
-                            onIptvSourceListChanged(result.newList)
+                            val newList = result.newList
+                            val editIndex = currentForm.editIndex
+                            val savedUrl = when {
+                                editIndex == null -> newList.lastOrNull()?.url
+                                editIndex in newList.indices -> newList[editIndex].url
+                                else -> null
+                            }
+                            val preferred = when {
+                                editIndex == null -> savedUrl
+                                iptvSourceList.getOrNull(editIndex)?.enabled == true -> savedUrl
+                                else -> newList.firstOrNull { it.enabled }?.url
+                            }
+                            applyList(newList, preferred)
                             form = null
                             Snackbar.show(result.message)
                         }
@@ -182,21 +226,23 @@ fun IptvSourceScreen(
 private fun IptvSourceMainPanel(
     modifier: Modifier = Modifier,
     iptvSourceList: IptvSourceList,
+    multiLine: Boolean,
     serverUrl: String,
     onCopyServerUrl: () -> Unit,
     onPasteAdd: () -> Unit,
     onManualAdd: () -> Unit,
     onEdit: (Int, IptvSource) -> Unit,
-    onToggleEnabled: (Int, IptvSource) -> Unit,
+    onToggle: (Int, IptvSource) -> Unit,
+    onSetMultiLine: (Boolean) -> Unit,
     onCopy: (IptvSource) -> Unit,
     onDelete: (Int, IptvSource) -> Unit,
     onMoveUp: (Int) -> Unit,
 ) {
-    val onlineCount = iptvSourceList.count { it.enabled && it.url.isNotBlank() }
+    val selectedCount = iptvSourceList.count { it.enabled && it.url.isNotBlank() }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(330.dp),
+            modifier = Modifier.fillMaxWidth().height(340.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             // 左侧：扫码输入（二维码 + 添加页地址）
@@ -207,19 +253,44 @@ private fun IptvSourceMainPanel(
                 onSelect = onCopyServerUrl,
             )
 
-            // 右侧：标题 + 在线概况 + 直播源列表
+            // 右侧：标题 + 单线/多线切换 + 直播源列表
             Column(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "网络订阅",
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.Center)
+                            .padding(top = 2.dp),
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        IptvSourceModeChip(
+                            text = "单线",
+                            selected = !multiLine,
+                            onClick = { onSetMultiLine(false) },
+                        )
+                        IptvSourceModeChip(
+                            text = "多线",
+                            selected = multiLine,
+                            onClick = { onSetMultiLine(true) },
+                        )
+                    }
+                }
                 Text(
-                    text = "自定义直播源",
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    style = MaterialTheme.typography.titleLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = if (iptvSourceList.isEmpty()) "支持同时开启多个直播源在线，频道自动合并"
-                    else "在线 $onlineCount / 共 ${iptvSourceList.size} 个 · 可同时开启多个，频道自动合并",
+                    text = if (iptvSourceList.isEmpty()) {
+                        "点击「粘贴添加」或「手动添加」新增订阅，左侧二维码可用手机扫码添加"
+                    } else if (multiLine) {
+                        "多线模式 · 在线 $selectedCount / 共 ${iptvSourceList.size} 个 · 可同时选中多个，频道自动合并线路"
+                    } else {
+                        "单线模式 · 在线 $selectedCount / 共 ${iptvSourceList.size} 个 · 确定键切换选中，长按编辑"
+                    },
                     modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -232,7 +303,7 @@ private fun IptvSourceMainPanel(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     state = listState,
                     contentPadding = PaddingValues(vertical = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (iptvSourceList.isEmpty()) {
                         item {
@@ -246,7 +317,7 @@ private fun IptvSourceMainPanel(
                                     style = MaterialTheme.typography.titleMedium,
                                 )
                                 Text(
-                                    "点下方「粘贴地址添加」或「手动添加」，也可用左侧二维码在手机端添加",
+                                    "点下方「粘贴添加」或「手动添加」，也可用左侧二维码在手机端添加",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -260,7 +331,7 @@ private fun IptvSourceMainPanel(
                             source = source,
                             isFirst = index == 0,
                             requestInitialFocus = index == 0,
-                            onToggleEnabled = { onToggleEnabled(index, source) },
+                            onToggle = { onToggle(index, source) },
                             onEdit = { onEdit(index, source) },
                             onCopied = { onCopy(source) },
                             onDelete = { onDelete(index, source) },
@@ -273,21 +344,26 @@ private fun IptvSourceMainPanel(
 
         Spacer(Modifier.height(14.dp))
 
-        // 底部操作栏
+        // 底部标签栏（参考酷9：网络订阅 | 粘贴添加 | 手动添加）
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             IptvSourceBottomButton(
                 modifier = Modifier.weight(1f),
-                text = "粘贴地址添加",
+                text = "网络订阅",
                 highlighted = true,
-                onSelect = onPasteAdd,
+                onClick = {},
+            )
+            IptvSourceBottomButton(
+                modifier = Modifier.weight(1f),
+                text = "粘贴添加",
+                onClick = onPasteAdd,
             )
             IptvSourceBottomButton(
                 modifier = Modifier.weight(1f),
                 text = "手动添加",
-                onSelect = onManualAdd,
+                onClick = onManualAdd,
             )
         }
     }
@@ -347,8 +423,7 @@ private fun IptvSourceScanPanel(
         ) {
             Qrcode(
                 modifier = Modifier
-                    .size(230.dp)
-                    .padding(2.dp),
+                    .size(230.dp),
                 textProvider = { serverUrl },
             )
         }
@@ -356,56 +431,116 @@ private fun IptvSourceScanPanel(
 }
 
 /**
- * 直播源行（列表订阅样式）：启用开关 + 名称/地址两行 + 编辑 / 复制 / 删除 / 上移
+ * 单线 / 多线 切换小按钮
+ */
+@Composable
+private fun IptvSourceModeChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    var isFocused by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .height(32.dp)
+            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+            .focusRequester(focusRequester)
+            .focusable()
+            .handleKeyEvents(
+                isFocused = { isFocused },
+                focusRequester = focusRequester,
+                onSelect = onClick,
+            )
+            .background(
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.small,
+            )
+            .border(
+                width = 2.dp,
+                color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                shape = MaterialTheme.shapes.small,
+            )
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/**
+ * 直播源行（酷9 列表订阅样式）：「✓ 名称」圆角按钮 + 右侧 复制 / 删除 / 上移
  */
 @Composable
 private fun IptvSourceRow(
     source: IptvSource,
     isFirst: Boolean,
     requestInitialFocus: Boolean,
-    onToggleEnabled: () -> Unit,
+    onToggle: () -> Unit,
     onEdit: () -> Unit,
     onCopied: () -> Unit,
     onDelete: () -> Unit,
     onMoveUp: () -> Unit,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    var isFocused by remember { mutableStateOf(false) }
+
+    LaunchedEffect(requestInitialFocus) {
+        if (requestInitialFocus) {
+            focusRequester.saveRequestFocus()
+        }
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IptvSourceToggleButton(
-            enabled = source.enabled,
-            requestInitialFocus = requestInitialFocus,
-            onClick = onToggleEnabled,
-        )
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(48.dp)
+                .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
+                .focusRequester(focusRequester)
+                .focusable()
+                .handleKeyEvents(
+                    isFocused = { isFocused },
+                    focusRequester = focusRequester,
+                    onSelect = onToggle,
+                    onLongSelect = onEdit,
+                )
+                .background(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.medium,
+                )
+                .border(
+                    width = 2.dp,
+                    color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    shape = MaterialTheme.shapes.medium,
+                ),
+            contentAlignment = Alignment.Center,
         ) {
+            val displayName = source.name.ifBlank { "未命名" }
             Text(
-                text = source.name.ifBlank { "未命名" },
+                text = if (source.enabled) "✓ $displayName" else displayName,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (source.enabled) MaterialTheme.colorScheme.onSurface
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = if (source.enabled) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (source.enabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = source.url,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.dp),
             )
         }
 
-        IptvSourceActionButton(
-            icon = Icons.Default.Edit,
-            contentDescription = "编辑",
-            onClick = onEdit,
-        )
         IptvSourceActionButton(
             icon = Icons.Default.ContentCopy,
             contentDescription = "复制地址",
@@ -426,57 +561,7 @@ private fun IptvSourceRow(
 }
 
 /**
- * 启用开关（开/关）
- */
-@Composable
-private fun IptvSourceToggleButton(
-    enabled: Boolean,
-    requestInitialFocus: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val focusRequester = remember { FocusRequester() }
-    var isFocused by remember { mutableStateOf(false) }
-
-    LaunchedEffect(requestInitialFocus) {
-        if (requestInitialFocus) {
-            focusRequester.saveRequestFocus()
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .size(46.dp)
-            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-            .focusRequester(focusRequester)
-            .focusable()
-            .handleKeyEvents(
-                isFocused = { isFocused },
-                focusRequester = focusRequester,
-                onSelect = onClick,
-            )
-            .background(
-                color = if (enabled) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.medium,
-            )
-            .border(
-                width = 2.dp,
-                color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = MaterialTheme.shapes.medium,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = if (enabled) "开" else "关",
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (enabled) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/**
- * 行尾小图标按钮（编辑 / 复制 / 删除 / 上移）
+ * 行尾小图标按钮（复制 / 删除 / 上移）
  */
 @Composable
 private fun IptvSourceActionButton(
@@ -490,7 +575,7 @@ private fun IptvSourceActionButton(
 
     Box(
         modifier = Modifier
-            .size(46.dp)
+            .size(48.dp)
             .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .focusRequester(focusRequester)
             .focusable()
@@ -514,30 +599,23 @@ private fun IptvSourceActionButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.3f),
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }
 
 /**
- * 底部宽按钮
+ * 底部标签按钮
  */
 @Composable
 private fun IptvSourceBottomButton(
     modifier: Modifier = Modifier,
     text: String,
     highlighted: Boolean = false,
-    requestInitialFocus: Boolean = false,
-    onSelect: () -> Unit = {},
+    onClick: () -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
     var isFocused by remember { mutableStateOf(false) }
-
-    LaunchedEffect(requestInitialFocus) {
-        if (requestInitialFocus) {
-            focusRequester.saveRequestFocus()
-        }
-    }
 
     Box(
         modifier = modifier
@@ -548,17 +626,16 @@ private fun IptvSourceBottomButton(
             .handleKeyEvents(
                 isFocused = { isFocused },
                 focusRequester = focusRequester,
-                onSelect = onSelect,
+                onSelect = onClick,
             )
             .background(
-                color = if (highlighted) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = MaterialTheme.shapes.medium,
             )
             .border(
                 width = 2.dp,
                 color = if (isFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.medium,
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -583,7 +660,7 @@ private fun IptvSourceFormPanel(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = if (form.editIndex == null) "添加直播源" else "编辑直播源",
+            text = if (form.editIndex == null) "新增网络订阅" else "编辑网络订阅",
             modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.titleLarge,
             textAlign = TextAlign.Center,
@@ -592,7 +669,7 @@ private fun IptvSourceFormPanel(
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "名称",
+            "订阅名称",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -607,7 +684,7 @@ private fun IptvSourceFormPanel(
         Spacer(Modifier.height(14.dp))
 
         Text(
-            "地址",
+            "订阅地址",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -638,13 +715,13 @@ private fun IptvSourceFormPanel(
             IptvSourceBottomButton(
                 modifier = Modifier.weight(1f),
                 text = "取消",
-                onSelect = onCancel,
+                onClick = onCancel,
             )
             IptvSourceBottomButton(
                 modifier = Modifier.weight(1f),
-                text = "保存",
+                text = "确定",
                 highlighted = true,
-                onSelect = onSave,
+                onClick = onSave,
             )
         }
     }
@@ -743,6 +820,19 @@ private sealed interface FormSaveResult {
 }
 
 /**
+ * 单线模式：列表中只保留一个选中的直播源（优先 preferredActiveUrl，其次第一个已选中的，再次第一个非空源）
+ */
+private fun singleModeList(list: IptvSourceList, preferredActiveUrl: String?): IptvSourceList {
+    val active = preferredActiveUrl?.let { url -> list.firstOrNull { it.url == url } }
+        ?: list.firstOrNull { it.enabled && it.url.isNotBlank() }
+        ?: list.firstOrNull { it.url.isNotBlank() }
+        ?: return list
+    return IptvSourceList(list.map {
+        it.copy(enabled = it.url == active.url && it.isLocal == active.isLocal)
+    })
+}
+
+/**
  * 默认名称：直播源 1、直播源 2 …（避免重名）
  */
 private fun defaultSourceName(list: IptvSourceList): String {
@@ -827,10 +917,9 @@ private fun saveSourceForm(form: IptvSourceForm, list: IptvSourceList): FormSave
             enabled = true,
         )
         val newList = IptvSourceList(list + source)
-        val onlineCount = newList.count { it.enabled && it.url.isNotBlank() }
         return FormSaveResult.Success(
             newList = newList,
-            message = "已添加直播源：$name（当前在线 $onlineCount 个）",
+            message = "已添加直播源：$name",
         )
     }
 
@@ -890,8 +979,9 @@ private fun IptvSourceScreenPreview() {
                 iptvSourceListProvider = {
                     IptvSourceList(
                         listOf(
-                            IptvSource(name = "直播源1", url = "http://1.2.3.4/iptv.m3u"),
-                            IptvSource(name = "直播源2", url = "http://1.2.3.4/iptv.m3u", enabled = false),
+                            IptvSource(name = "虎牙一起看", url = "http://1.2.3.4/iptv.m3u"),
+                            IptvSource(name = "斗鱼一起看", url = "http://1.2.3.5/iptv.m3u"),
+                            IptvSource(name = "央视频直播", url = "http://1.2.3.6/iptv.m3u"),
                         )
                     )
                 },

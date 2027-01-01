@@ -36,14 +36,18 @@ object Constants {
     val EPG_SOURCE_LIST = EpgSourceList(
         listOf(
             EpgSource(
-                name = "默认节目单 老张的EPG",
-                url = "http://epg.51zmt.top:8000/e.xml.gz",
-            ),
-            EpgSource(
-                name = "默认节目单 回看七天",
-                url = "https://e.erw.cc/all.xml.gz",
+                name = "默认节目单 51zmt",
+                url = "http://epg.51zmt.top:8000/e1.xml.gz",
             ),
         )
+    )
+
+    /**
+     * 已移除的旧默认节目单地址（用于把旧配置迁移到新的默认节目单）
+     */
+    val LEGACY_DEFAULT_EPG_URLS = setOf(
+        "http://epg.51zmt.top:8000/e.xml.gz",
+        "https://e.erw.cc/all.xml.gz",
     )
 
     /**
