@@ -394,7 +394,7 @@ private data class AllSettings(
     val uiShowEpgProgrammeProgress: Boolean = false,
     val uiShowEpgProgrammePermanentProgress: Boolean = false,
     val uiShowChannelLogo: Boolean = false,
-    val uiUseClassicPanelScreen: Boolean = false,
+    val uiUseClassicPanelScreen: Boolean = true,
     val uiDensityScaleRatio: Float = 0f,
     val uiFontScaleRatio: Float = 1f,
     val uiTimeShowMode: Configs.UiTimeShowMode = Configs.UiTimeShowMode.HIDDEN,

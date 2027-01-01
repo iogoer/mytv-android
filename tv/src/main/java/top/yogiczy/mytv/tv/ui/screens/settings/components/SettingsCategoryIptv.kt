@@ -203,6 +203,9 @@ fun SettingsCategoryIptv(
                         settingsViewModel.iptvSourceList =
                             IptvSourceList(settingsViewModel.iptvSourceList - it)
                     },
+                    onIptvSourceListChanged = {
+                        settingsViewModel.iptvSourceList = it
+                    },
                 )
             }
         }
