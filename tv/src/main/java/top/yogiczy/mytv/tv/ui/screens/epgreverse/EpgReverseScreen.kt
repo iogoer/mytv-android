@@ -106,16 +106,15 @@ private fun EpgReverseScreenContent(
             ) {
                 WideButton(
                     modifier = Modifier
-                        .focusOnLaunched()
-                        .handleKeyEvents(onSelect = onConfirmReserve),
-                    onClick = {},
+                        .focusOnLaunched(),
+                    onClick = onConfirmReserve,
                 ) {
                     Text("立即前往")
                 }
 
                 WideButton(
-                    modifier = Modifier.handleKeyEvents(onSelect = onIgnoreReserve),
-                    onClick = {},
+                    modifier = Modifier,
+                    onClick = onIgnoreReserve,
                 ) {
                     Text("忽略")
                 }

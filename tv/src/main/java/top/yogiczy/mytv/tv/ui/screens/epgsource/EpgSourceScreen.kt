@@ -90,15 +90,12 @@ fun EpgSourceScreen(
 
                 ListItem(
                     modifier = modifier
-                        .focusRequester(focusRequester)
-                        .handleKeyEvents(
-                            onSelect = {
-                                popupManager.push(focusRequester, true)
-                                showPush = true
-                            },
-                        ),
+                        .focusRequester(focusRequester),
                     selected = false,
-                    onClick = {},
+                    onClick = {
+                        popupManager.push(focusRequester, true)
+                        showPush = true
+                    },
                     headlineContent = {
                         Text("添加自定义节目单")
                     },

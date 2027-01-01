@@ -242,7 +242,6 @@ private fun ClassicChannelItem(
                         if (isFocused) onChannelFocused()
                     }
                     .handleKeyEvents(
-                        onSelect = onChannelSelected,
                         onLongSelect = onChannelFavoriteToggle,
                     ),
                 colors = ListItemDefaults.colors(
@@ -251,7 +250,7 @@ private fun ClassicChannelItem(
                     selectedContentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 selected = isSelectedProvider(),
-                onClick = {},
+                onClick = { onChannelSelected() },
                 headlineContent = {
                     Text(
                         channel.name,

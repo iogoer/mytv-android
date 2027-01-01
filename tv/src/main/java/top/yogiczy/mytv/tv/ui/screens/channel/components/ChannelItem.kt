@@ -63,13 +63,12 @@ fun ChannelItem(
     }
 
     Card(
-        onClick = {},
+        onClick = onChannelSelected,
         modifier = modifier
             .width(124.dp)
             .focusRequester(focusRequester)
             .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .handleKeyEvents(
-                onSelect = onChannelSelected,
                 onLongSelect = onChannelFavoriteToggle,
             ),
         colors = CardDefaults.colors(

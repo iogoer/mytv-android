@@ -27,7 +27,6 @@ import top.yogiczy.mytv.core.util.utils.isIPv6
 import top.yogiczy.mytv.tv.ui.material.Tag
 import top.yogiczy.mytv.tv.ui.theme.MyTVTheme
 import top.yogiczy.mytv.tv.ui.utils.focusOnLaunchedSaveable
-import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import top.yogiczy.mytv.tv.ui.utils.ifElse
 import java.io.IOException
 import kotlin.system.measureTimeMillis
@@ -48,10 +47,9 @@ fun ChannelUrlItem(
 
     ListItem(
         modifier = modifier
-            .ifElse(isSelected, Modifier.focusOnLaunchedSaveable())
-            .handleKeyEvents(onSelect = onSelected),
+            .ifElse(isSelected, Modifier.focusOnLaunchedSaveable()),
         selected = false,
-        onClick = {},
+        onClick = onSelected,
         headlineContent = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -71,7 +69,7 @@ fun ChannelUrlItem(
         },
         supportingContent = { Text(url, maxLines = 1) },
         trailingContent = {
-            RadioButton(selected = isSelected, onClick = {})
+            RadioButton(selected = isSelected, onClick = onSelected)
         },
     )
 }

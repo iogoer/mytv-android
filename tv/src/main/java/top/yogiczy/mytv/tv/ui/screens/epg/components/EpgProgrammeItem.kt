@@ -23,7 +23,6 @@ import top.yogiczy.mytv.core.data.entities.epg.EpgProgramme
 import top.yogiczy.mytv.core.data.entities.epg.EpgProgramme.Companion.isLive
 import top.yogiczy.mytv.tv.ui.theme.MyTVTheme
 import top.yogiczy.mytv.tv.ui.utils.focusOnLaunchedSaveable
-import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import top.yogiczy.mytv.tv.ui.utils.ifElse
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -47,19 +46,16 @@ fun EpgProgrammeItem(
     DenseListItem(
         modifier = modifier
             .ifElse(programme.isLive() && focusOnLive, Modifier.focusOnLaunchedSaveable())
-            .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
-            .handleKeyEvents(
-                onSelect = {
-                    if (programme.endAt < System.currentTimeMillis() && supportPlaybackProvider()) onPlayback()
-                    else if (programme.startAt > System.currentTimeMillis()) onReserve()
-                }
-            ),
+            .onFocusChanged { isFocused = it.isFocused || it.hasFocus },
         colors = ListItemDefaults.colors(
             selectedContainerColor = MaterialTheme.colorScheme.inverseSurface.copy(0.1f),
             selectedContentColor = MaterialTheme.colorScheme.onSurface,
         ),
         selected = programme.isLive(),
-        onClick = {},
+        onClick = {
+            if (programme.endAt < System.currentTimeMillis() && supportPlaybackProvider()) onPlayback()
+            else if (programme.startAt > System.currentTimeMillis()) onReserve()
+        },
         headlineContent = {
             Text(
                 "${timeFormat.format(programme.startAt)}    ${programme.title}",

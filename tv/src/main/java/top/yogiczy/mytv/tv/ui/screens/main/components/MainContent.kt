@@ -1,6 +1,7 @@
 package top.yogiczy.mytv.tv.ui.screens.main.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -73,9 +74,29 @@ fun MainContent(
 
     Box(
         modifier = modifier
-            .popupable()
-            .captureBackKey { onBackPressed() }
+            .fillMaxSize()
             .handleKeyEvents(
+                // F3 / 菜单键 / 设置键：随时打开或收起快捷操作栏（设置栏）
+                onSettings = {
+                    if (!mainContentState.isSettingsScreenVisible) {
+                        val quickOpVisible = mainContentState.isQuickOpScreenVisible
+                        mainContentState.isChannelScreenVisible = false
+                        mainContentState.isEpgScreenVisible = false
+                        mainContentState.isChannelUrlScreenVisible = false
+                        mainContentState.isVideoPlayerControllerScreenVisible = false
+                        mainContentState.isVideoPlayerDisplayModeScreenVisible = false
+                        mainContentState.isTempChannelScreenVisible = false
+                        mainContentState.isQuickOpScreenVisible = !quickOpVisible
+                    }
+                },
+            ),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .popupable()
+                .captureBackKey { onBackPressed() }
+                .handleKeyEvents(
                 onUp = {
                     if (settingsViewModel.iptvChannelChangeFlip) mainContentState.changeCurrentChannelToNext()
                     else mainContentState.changeCurrentChannelToPrev()
@@ -102,7 +123,6 @@ fun MainContent(
                 },
                 onSelect = { mainContentState.isChannelScreenVisible = true },
                 onLongSelect = { mainContentState.isQuickOpScreenVisible = true },
-                onSettings = { mainContentState.isQuickOpScreenVisible = true },
                 onLongLeft = { mainContentState.isEpgScreenVisible = true },
                 onLongRight = { mainContentState.isChannelUrlScreenVisible = true },
                 onLongDown = { mainContentState.isVideoPlayerControllerScreenVisible = true },
@@ -151,6 +171,7 @@ fun MainContent(
                     mainContentState.isTempChannelScreenVisible = false
                 },
             )
+        }
         }
     }
 

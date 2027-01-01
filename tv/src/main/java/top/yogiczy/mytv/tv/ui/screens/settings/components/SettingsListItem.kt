@@ -43,9 +43,17 @@ fun SettingsListItem(
 
     var showPush by remember { mutableStateOf(false) }
 
+    val handleSelect: () -> Unit = {
+        if (onSelected != null) onSelected()
+        else if (remoteConfig) {
+            popupManager.push(focusRequester, true)
+            showPush = true
+        }
+    }
+
     ListItem(
         selected = false,
-        onClick = {},
+        onClick = handleSelect,
         headlineContent = { Text(text = headlineContent) },
         trailingContent = {
             Row(
@@ -78,13 +86,6 @@ fun SettingsListItem(
         modifier = modifier
             .focusRequester(focusRequester)
             .handleKeyEvents(
-                onSelect = {
-                    if (onSelected != null) onSelected()
-                    else if (remoteConfig) {
-                        popupManager.push(focusRequester, true)
-                        showPush = true
-                    }
-                },
                 onLongSelect = { onLongSelected() },
             ),
     )

@@ -140,44 +140,41 @@ private fun GuideScreenActions(
         if (isLastKey) {
             WideButton(
                 modifier = Modifier
-                    .focusOnLaunched()
-                    .handleKeyEvents(onSelect = { onClose() }),
-                onClick = { },
+                    .focusOnLaunched(),
+                onClick = { onClose() },
                 title = { Text("完成") }
             )
         } else {
             WideButton(
                 modifier = Modifier
-                    .focusOnLaunched(isFirstKey)
-                    .handleKeyEvents(onSelect = {
-                        val activeKey = activeKeyProvider()
-                        onChangeActiveKey(
-                            GuideTvRemoteKeys.entries[GuideTvRemoteKeys.entries.indexOf(activeKey) + 1]
-                        )
-                    }),
-                onClick = { },
+                    .focusOnLaunched(isFirstKey),
+                onClick = {
+                    val activeKey = activeKeyProvider()
+                    onChangeActiveKey(
+                        GuideTvRemoteKeys.entries[GuideTvRemoteKeys.entries.indexOf(activeKey) + 1]
+                    )
+                },
                 title = { Text("下一步") },
             )
         }
 
         if (!isFirstKey) {
             WideButton(
-                modifier = Modifier
-                    .handleKeyEvents(onSelect = {
-                        val activeKey = activeKeyProvider()
-                        onChangeActiveKey(
-                            GuideTvRemoteKeys.entries[GuideTvRemoteKeys.entries.indexOf(activeKey) - 1]
-                        )
-                    }),
-                onClick = { },
+                modifier = Modifier,
+                onClick = {
+                    val activeKey = activeKeyProvider()
+                    onChangeActiveKey(
+                        GuideTvRemoteKeys.entries[GuideTvRemoteKeys.entries.indexOf(activeKey) - 1]
+                    )
+                },
                 title = { Text("上一步") },
             )
         }
 
         if (!isLastKey) {
             WideButton(
-                modifier = Modifier.handleKeyEvents(onSelect = { onClose() }),
-                onClick = { },
+                modifier = Modifier,
+                onClick = { onClose() },
                 title = { Text("跳过") },
             )
         }

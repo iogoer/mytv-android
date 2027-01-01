@@ -13,7 +13,6 @@ import androidx.tv.material3.Text
 import top.yogiczy.mytv.tv.ui.screens.videoplayer.VideoPlayerDisplayMode
 import top.yogiczy.mytv.tv.ui.theme.MyTVTheme
 import top.yogiczy.mytv.tv.ui.utils.focusOnLaunchedSaveable
-import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import top.yogiczy.mytv.tv.ui.utils.ifElse
 
 @Composable
@@ -28,13 +27,12 @@ fun VideoPlayerDisplayModeItem(
 
     ListItem(
         modifier = modifier
-            .ifElse(isSelected, Modifier.focusOnLaunchedSaveable())
-            .handleKeyEvents(onSelect = onSelected),
+            .ifElse(isSelected, Modifier.focusOnLaunchedSaveable()),
         selected = false,
-        onClick = {},
+        onClick = onSelected,
         headlineContent = { Text(displayMode.label) },
         trailingContent = {
-            RadioButton(selected = isSelected, onClick = {})
+            RadioButton(selected = isSelected, onClick = onSelected)
         },
     )
 }

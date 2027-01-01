@@ -19,7 +19,6 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.distinctUntilChanged
 import top.yogiczy.mytv.tv.ui.screens.videoplayer.VideoPlayerDisplayMode
 import top.yogiczy.mytv.tv.ui.theme.MyTVTheme
-import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import kotlin.math.max
 
 @Composable
@@ -59,9 +58,9 @@ fun VideoPlayerDisplayModeItemList(
         if (onApplyToGlobal != null) {
             item {
                 ListItem(
-                    modifier = modifier.handleKeyEvents(onSelect = onApplyToGlobal),
+                    modifier = modifier,
                     selected = false,
-                    onClick = {},
+                    onClick = onApplyToGlobal,
                     headlineContent = { Text("应用到全局") },
                 )
             }

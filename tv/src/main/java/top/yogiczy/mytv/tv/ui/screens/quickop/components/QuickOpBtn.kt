@@ -21,10 +21,9 @@ fun QuickOpBtn(
     Button(
         modifier = modifier
             .handleKeyEvents(
-                onSelect = onSelect,
                 onLongSelect = onLongSelect,
             ),
-        onClick = {},
+        onClick = onSelect,
         shape = ButtonDefaults.shape(shape = MaterialTheme.shapes.medium),
         content = title,
     )

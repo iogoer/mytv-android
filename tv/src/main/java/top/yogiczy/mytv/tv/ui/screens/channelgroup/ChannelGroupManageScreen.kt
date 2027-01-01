@@ -103,12 +103,11 @@ private fun ChannelGroupManageItem(
     var isFocused by remember { mutableStateOf(false) }
 
     Card(
-        onClick = {},
+        onClick = onToggleHidden,
         modifier = modifier
             .onFocusChanged {
                 isFocused = it.isFocused || it.hasFocus
-            }
-            .handleKeyEvents(onSelect = onToggleHidden),
+            },
         colors = CardDefaults.colors(
             containerColor = MaterialTheme.colors.surfaceContainerHigh,
             focusedContainerColor = MaterialTheme.colorScheme.onSurface,

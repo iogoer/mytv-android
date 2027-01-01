@@ -181,6 +181,7 @@ fun Modifier.handleKeyEvents(
         KeyEvent.KEYCODE_ENTER to onSelect,
         KeyEvent.KEYCODE_NUMPAD_ENTER to onSelect,
 
+        KeyEvent.KEYCODE_F3 to onSettings,
         KeyEvent.KEYCODE_MENU to onSettings,
         KeyEvent.KEYCODE_SETTINGS to onSettings,
         KeyEvent.KEYCODE_HELP to onSettings,

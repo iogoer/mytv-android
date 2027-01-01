@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
-import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 
 @Composable
 fun VideoPlayerControllerBtn(
@@ -14,9 +13,8 @@ fun VideoPlayerControllerBtn(
     content: @Composable () -> Unit,
 ) {
     IconButton(
-        modifier = modifier
-            .handleKeyEvents(onSelect = onSelect),
-        onClick = {},
+        modifier = modifier,
+        onClick = onSelect,
     ) {
         content()
     }

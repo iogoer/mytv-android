@@ -83,9 +83,8 @@ private fun SelectDialogItem(
     onSelected: () -> Unit = {},
 ) {
     Card(
-        onClick = {},
-        modifier = modifier
-            .handleKeyEvents(onSelect = onSelected),
+        onClick = onSelected,
+        modifier = modifier,
         colors = CardDefaults.colors(
             containerColor = MaterialTheme.colors.surfaceContainerHigh,
             focusedContainerColor = MaterialTheme.colorScheme.onSurface,

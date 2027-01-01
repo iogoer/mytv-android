@@ -195,12 +195,6 @@ fun QuickOpScreeIptvSource(
         modifier = modifier
             .onFocusChanged { isFocused = it.isFocused || it.hasFocus }
             .focusRequester(focusRequester)
-            .handleKeyEvents(
-                onSelect = {
-                    popupManager.push(focusRequester, true)
-                    isIptvSourceScreenVisible = true
-                },
-            )
             .alpha(alpha.value),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,9 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
@@ -99,6 +105,16 @@ fun ClassicChannelScreen(
     }
     var focusedChannel by remember { mutableStateOf(currentChannelProvider()) }
     var epgListVisible by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    var panelZone by remember { mutableStateOf(ClassicPanelZone.Channel) }
+    var pendingEpgFocus by remember { mutableStateOf(false) }
+
+    LaunchedEffect(epgListVisible, pendingEpgFocus) {
+        if (epgListVisible && pendingEpgFocus) {
+            pendingEpgFocus = false
+            focusManager.moveFocus(FocusDirection.Right)
+        }
+    }
 
     var groupWidth by remember { mutableIntStateOf(0) }
     var channelListWidth by remember { mutableIntStateOf(0) }
@@ -112,10 +128,42 @@ fun ClassicChannelScreen(
     ClassicChannelScreenWrapper(
         modifier = modifier.offset { IntOffset(x = offsetXPx, y = 0) },
         onClose = onClose,
+        consumeHorizontal = { panelZone != ClassicPanelZone.Epg },
+        onLeft = {
+            when (panelZone) {
+                ClassicPanelZone.Group -> Unit
+                ClassicPanelZone.Channel -> {
+                    if (epgListVisible) epgListVisible = false
+                    focusManager.moveFocus(FocusDirection.Left)
+                }
+                ClassicPanelZone.Epg -> {
+                    focusManager.moveFocus(FocusDirection.Left)
+                    epgListVisible = false
+                }
+            }
+        },
+        onRight = {
+            when (panelZone) {
+                ClassicPanelZone.Group -> focusManager.moveFocus(FocusDirection.Right)
+                ClassicPanelZone.Channel -> if (epgListVisible) {
+                    focusManager.moveFocus(FocusDirection.Right)
+                } else {
+                    epgListVisible = true
+                    pendingEpgFocus = true
+                }
+                ClassicPanelZone.Epg -> Unit
+            }
+        },
     ) {
         Row {
             ClassicChannelGroupItemList(
-                modifier = Modifier.onSizeChanged { groupWidth = it.width },
+                modifier = Modifier
+                    .onSizeChanged { groupWidth = it.width }
+                    .onFocusChanged {
+                        if (it.hasFocus) {
+                            panelZone = ClassicPanelZone.Group
+                        }
+                    },
                 channelGroupListProvider = {
                     if (channelFavoriteEnabledProvider())
                         ChannelGroupList(listOf(ClassicPanelScreenFavoriteChannelGroup) + channelGroupList)
@@ -139,17 +187,9 @@ fun ClassicChannelScreen(
             ClassicChannelItemList(
                 modifier = Modifier
                     .onSizeChanged { channelListWidth = it.width }
-                    .focusProperties {
-                        exit = {
-                            if (epgListVisible && it == FocusDirection.Left) {
-                                epgListVisible = false
-                                FocusRequester.Cancel
-                            } else if (!epgListVisible && it == FocusDirection.Right) {
-                                epgListVisible = true
-                                FocusRequester.Cancel
-                            } else {
-                                FocusRequester.Default
-                            }
+                    .onFocusChanged {
+                        if (it.hasFocus) {
+                            panelZone = ClassicPanelZone.Channel
                         }
                     },
                 channelGroupProvider = { focusedChannelGroup },
@@ -173,7 +213,10 @@ fun ClassicChannelScreen(
             Visible({ epgListVisible }) {
                 ClassicEpgItemList(
                     modifier = Modifier
-                        .onFocusChanged { epgListIsFocused = it.hasFocus || it.hasFocus },
+                        .onFocusChanged {
+                            epgListIsFocused = it.hasFocus
+                            if (it.hasFocus) panelZone = ClassicPanelZone.Epg
+                        },
                     programmeListModifier = Modifier
                         .width(if (epgListIsFocused) 340.dp else 268.dp),
                     epgProvider = { epgListProvider().match(focusedChannel) },
@@ -239,11 +282,31 @@ fun ClassicChannelScreen(
 private fun ClassicChannelScreenWrapper(
     modifier: Modifier = Modifier,
     onClose: () -> Unit = {},
+    consumeHorizontal: () -> Boolean = { true },
+    onLeft: () -> Unit = {},
+    onRight: () -> Unit = {},
     content: @Composable () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .onPreviewKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && consumeHorizontal()) {
+                    when (event.key) {
+                        Key.DirectionLeft -> {
+                            onLeft()
+                            true
+                        }
+                        Key.DirectionRight -> {
+                            onRight()
+                            true
+                        }
+                        else -> false
+                    }
+                } else {
+                    false
+                }
+            }
             .pointerInput(Unit) { detectTapGestures(onTap = { onClose() }) }
     ) {
         Box(
@@ -276,6 +339,8 @@ private fun ClassicPanelScreenShowEpgTip(
         }
     }
 }
+
+private enum class ClassicPanelZone { Group, Channel, Epg }
 
 val ClassicPanelScreenFavoriteChannelGroup = ChannelGroup(name = "我的收藏")
 

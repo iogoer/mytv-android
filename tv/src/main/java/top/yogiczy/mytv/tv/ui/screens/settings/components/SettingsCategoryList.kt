@@ -34,6 +34,7 @@ import top.yogiczy.mytv.tv.ui.utils.focusOnLaunchedSaveable
 import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import top.yogiczy.mytv.tv.ui.utils.ifElse
 import top.yogiczy.mytv.tv.ui.utils.saveFocusRestorer
+import top.yogiczy.mytv.tv.ui.utils.saveRequestFocus
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -84,7 +85,11 @@ private fun SettingsCategoryItem(
             selectedContentColor = MaterialTheme.colorScheme.onSurface,
         ),
         selected = isSelectedProvider(),
-        onClick = { },
+        onClick = {
+            focusRequester.saveRequestFocus()
+            onCategorySelected()
+            focusManager.moveFocus(FocusDirection.Right)
+        },
         leadingContent = { Icon(icon, title) },
         headlineContent = { Text(text = title) },
         modifier = modifier
@@ -92,12 +97,7 @@ private fun SettingsCategoryItem(
             .onFocusChanged {
                 isFocused = it.isFocused || it.hasFocus
                 if (isFocused) onCategorySelected()
-            }
-            .handleKeyEvents(
-                isFocused = { isFocused },
-                focusRequester = focusRequester,
-                onSelect = { focusManager.moveFocus(FocusDirection.Right) },
-            ),
+            },
     )
 }
 

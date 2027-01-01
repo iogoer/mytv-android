@@ -14,7 +14,6 @@ import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import top.yogiczy.mytv.tv.ui.theme.MyTVTheme
-import top.yogiczy.mytv.tv.ui.utils.handleKeyEvents
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -35,14 +34,13 @@ fun EpgDayItem(
         dateFormat.format(System.currentTimeMillis() + 48 * 3600 * 1000)
 
     DenseListItem(
-        modifier = modifier
-            .handleKeyEvents(onSelect = onDaySelected),
+        modifier = modifier,
         colors = ListItemDefaults.colors(
             selectedContainerColor = MaterialTheme.colorScheme.inverseSurface.copy(0.1f),
             selectedContentColor = MaterialTheme.colorScheme.onSurface,
         ),
         selected = isSelectedProvider(),
-        onClick = {},
+        onClick = onDaySelected,
         headlineContent = {
             val lines = day.split(" ")
 

@@ -151,19 +151,17 @@ private fun ClassicChannelGroupItem(
             .onFocusChanged {
                 isFocused = it.isFocused || it.hasFocus
                 if (isFocused) onFocused()
-            }
-            .handleKeyEvents(
-                isFocused = { isFocused },
-                focusRequester = focusRequester,
-                onSelect = {},
-            ),
+            },
         colors = ListItemDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.onSurface,
             selectedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
             selectedContentColor = MaterialTheme.colorScheme.onSurface,
         ),
         selected = isSelectedProvider(),
-        onClick = {},
+        onClick = {
+            focusRequester.saveRequestFocus()
+            onFocused()
+        },
         headlineContent = {
             Text(
                 text = channelGroup.name,
