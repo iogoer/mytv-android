@@ -320,12 +320,12 @@ class SettingsViewModel : ViewModel() {
             Configs.videoPlayerDisplayMode = value
         }
 
-    private var _videoPlayerForceAudioSoftDecode by mutableStateOf(false)
-    var videoPlayerForceAudioSoftDecode: Boolean
-        get() = _videoPlayerForceAudioSoftDecode
+    private var _videoPlayerDecoderMode by mutableStateOf(Configs.VideoPlayerDecoderMode.AUTO)
+    var videoPlayerDecoderMode: Configs.VideoPlayerDecoderMode
+        get() = _videoPlayerDecoderMode
         set(value) {
-            _videoPlayerForceAudioSoftDecode = value
-            Configs.videoPlayerForceAudioSoftDecode = value
+            _videoPlayerDecoderMode = value
+            Configs.videoPlayerDecoderMode = value
         }
 
     private var _videoPlayerRenderMode by mutableStateOf(Configs.VideoPlayerRenderMode.SURFACE_VIEW)
@@ -392,7 +392,7 @@ class SettingsViewModel : ViewModel() {
         _videoPlayerUserAgent = Configs.videoPlayerUserAgent
         _videoPlayerLoadTimeout = Configs.videoPlayerLoadTimeout
         _videoPlayerAspectRatio = Configs.videoPlayerDisplayMode
-        _videoPlayerForceAudioSoftDecode = Configs.videoPlayerForceAudioSoftDecode
+        _videoPlayerDecoderMode = Configs.videoPlayerDecoderMode
         _videoPlayerRenderMode = Configs.videoPlayerRenderMode
     }
 }

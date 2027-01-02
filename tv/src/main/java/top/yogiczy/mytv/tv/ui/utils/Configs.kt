@@ -140,8 +140,8 @@ object Configs {
         /** 播放器 显示模式 */
         VIDEO_PLAYER_DISPLAY_MODE,
 
-        /** 播放器 强制音频软解 */
-        VIDEO_PLAYER_FORCE_AUDIO_SOFT_DECODE,
+        /** 播放器 解码方式（自动/硬解优先/软解优先） */
+        VIDEO_PLAYER_DECODER_MODE,
 
         /** 播放器 渲染方式 */
         VIDEO_PLAYER_RENDER_MODE,
@@ -381,10 +381,18 @@ object Configs {
         )
         set(value) = SP.putInt(KEY.VIDEO_PLAYER_DISPLAY_MODE.name, value.value)
 
-    /** 播放器 强制音频软解 */
-    var videoPlayerForceAudioSoftDecode: Boolean
-        get() = SP.getBoolean(KEY.VIDEO_PLAYER_FORCE_AUDIO_SOFT_DECODE.name, false)
-        set(value) = SP.putBoolean(KEY.VIDEO_PLAYER_FORCE_AUDIO_SOFT_DECODE.name, value)
+    /** 播放器 解码方式 */
+    var videoPlayerDecoderMode: VideoPlayerDecoderMode
+        get() {
+            // 兼容旧版「强制音频软解」开关：true 迁移为软解优先
+            val legacy =
+                SP.getBoolean("VIDEO_PLAYER_FORCE_AUDIO_SOFT_DECODE", false)
+            return VideoPlayerDecoderMode.fromValue(
+                SP.getString(KEY.VIDEO_PLAYER_DECODER_MODE.name, "").ifEmpty { null },
+                legacy,
+            )
+        }
+        set(value) = SP.putString(KEY.VIDEO_PLAYER_DECODER_MODE.name, value.value)
 
     /** 播放器 渲染方式 */
     var videoPlayerRenderMode: VideoPlayerRenderMode
@@ -445,6 +453,24 @@ object Configs {
         companion object {
             fun fromValue(value: Int): VideoPlayerRenderMode {
                 return entries.firstOrNull { it.value == value } ?: SURFACE_VIEW
+            }
+        }
+    }
+
+    enum class VideoPlayerDecoderMode(val value: String, val label: String) {
+        /** 自动：硬解优先，解码失败自动切软解（ffmpeg 兜底） */
+        AUTO("auto", "自动（推荐）"),
+
+        /** 硬解优先：只使用硬件解码，不自动切软解 */
+        HARDWARE_FIRST("hardware", "硬解优先"),
+
+        /** 软解优先：优先 ffmpeg 软解，不支持时再用硬解 */
+        SOFTWARE_FIRST("software", "软解优先");
+
+        companion object {
+            fun fromValue(value: String?, legacySoftDecode: Boolean = false): VideoPlayerDecoderMode {
+                return entries.firstOrNull { it.value == value }
+                    ?: if (legacySoftDecode) SOFTWARE_FIRST else AUTO
             }
         }
     }

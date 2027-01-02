@@ -38,6 +38,12 @@ class Media3VideoPlayer(
     private var videoPlayer = getPlayer()
 
     private var softDecode: Boolean? = null
+
+    /** 记录需要软解才能播放的频道地址，切回该频道时自动用软解 */
+    private var softDecodeUri: String? = null
+
+    /** 上一次解码失败重试的地址（解码失败可能是瞬时流错误，先重试一次） */
+    private var lastDecodingFailedUrl: String? = null
     private var surfaceView: SurfaceView? = null
     private var textureView: TextureView? = null
 
@@ -58,13 +64,21 @@ class Media3VideoPlayer(
     private var updatePositionJob: Job? = null
 
     private fun getPlayer(): ExoPlayer {
+        val decoderMode = Configs.videoPlayerDecoderMode
+
         val renderersFactory = DefaultRenderersFactory(context)
             .setExtensionRendererMode(
-                if (softDecode ?: Configs.videoPlayerForceAudioSoftDecode)
-                    DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
-                else DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
-            )
+                when {
+                    softDecode == true || decoderMode == Configs.VideoPlayerDecoderMode.SOFTWARE_FIRST ->
+                        DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
 
+                    else -> DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                }
+            )
+            // 硬解初始化/运行失败时，自动降级到下一个解码器（如 OMX.google.* 软解）
+            .setEnableDecoderFallback(
+                decoderMode != Configs.VideoPlayerDecoderMode.HARDWARE_FIRST
+            )
 
         return ExoPlayer
             .Builder(context)
@@ -73,8 +87,7 @@ class Media3VideoPlayer(
             .apply { playWhenReady = true }
     }
 
-    private fun reInitPlayer() {
-        val uri = videoPlayer.currentMediaItem?.localConfiguration?.uri
+    private fun reInitPlayer(uri: Uri? = videoPlayer.currentMediaItem?.localConfiguration?.uri) {
 
         videoPlayer.removeListener(playerListener)
         videoPlayer.removeAnalyticsListener(metadataListener)
@@ -90,6 +103,22 @@ class Media3VideoPlayer(
         surfaceView?.let { setVideoSurfaceView(it) }
         textureView?.let { setVideoTextureView(it) }
         uri?.let { prepare(uri) }
+    }
+
+    /**
+     * 解码失败时自动升级到软解（参考酷9策略）：
+     * 硬解优先模式不自动切换；软解仍失败则报错。
+     */
+    private fun escalateToSoftDecode(uri: Uri?, errorCodeName: String, errorCode: Int) {
+        val mode = Configs.videoPlayerDecoderMode
+
+        if (softDecode == true || mode == Configs.VideoPlayerDecoderMode.HARDWARE_FIRST) {
+            triggerError(PlaybackException(errorCodeName, errorCode))
+        } else {
+            softDecode = true
+            softDecodeUri = uri?.toString()
+            reInitPlayer()
+        }
     }
 
     private fun getMediaSource(uri: Uri, contentType: Int? = null): MediaSource? {
@@ -145,10 +174,25 @@ class Media3VideoPlayer(
         override fun onPlayerError(ex: androidx.media3.common.PlaybackException) {
             when (ex.errorCode) {
                 androidx.media3.common.PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW,
-                androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED,
                 androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> {
                     videoPlayer.seekToDefaultPosition()
                     videoPlayer.prepare()
+                }
+
+                // 解码运行失败：可能是瞬时流错误，先原样重试一次；同一地址再失败则升级软解
+                androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED -> {
+                    val uri = videoPlayer.currentMediaItem?.localConfiguration?.uri
+                    if (uri?.toString() != null && uri.toString() == lastDecodingFailedUrl) {
+                        escalateToSoftDecode(
+                            uri,
+                            ex.errorCodeName.replace("ERROR_CODE", "MEDIA3_ERROR"),
+                            ex.errorCode,
+                        )
+                    } else {
+                        lastDecodingFailedUrl = uri?.toString()
+                        videoPlayer.seekToDefaultPosition()
+                        videoPlayer.prepare()
+                    }
                 }
 
                 // 当解析容器不支持时，尝试使用其他解析容器
@@ -171,19 +215,17 @@ class Media3VideoPlayer(
                     }
                 }
 
-                androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED -> {
-                    if (softDecode == true) {
-                        triggerError(
-                            PlaybackException(
-                                ex.errorCodeName.replace("ERROR_CODE", "MEDIA3_ERROR"),
-                                ex.errorCode
-                            )
-                        )
-                    } else {
-                        softDecode = true
-                        reInitPlayer()
-                    }
-                }
+                // 解码器初始化失败 / 硬解器不支持该格式 / 音频输出初始化或写入失败 → 自动升级软解
+                androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+                androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+                androidx.media3.common.PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+                androidx.media3.common.PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
+                -> escalateToSoftDecode(
+                    videoPlayer.currentMediaItem?.localConfiguration?.uri,
+                    ex.errorCodeName.replace("ERROR_CODE", "MEDIA3_ERROR"),
+                    ex.errorCode,
+                )
 
                 else -> {
                     triggerError(PlaybackException(ex.errorCodeName, ex.errorCode))
@@ -296,9 +338,17 @@ class Media3VideoPlayer(
             videoPlayer.stop()
 
         contentTypeAttempts.clear()
-        prepare(Uri.parse(url.let {
-            if (url.endsWith("?")) "${it}t" else it
-        }))
+        lastDecodingFailedUrl = null
+        val targetUrl = url.let { if (url.endsWith("?")) "${it}t" else it }
+
+        // 按频道记忆软解需求：切到其他频道时自动恢复硬解，避免性能浪费
+        val targetSoft = targetUrl == softDecodeUri
+        if (targetSoft != (softDecode ?: false)) {
+            softDecode = targetSoft
+            reInitPlayer(uri = null)
+        }
+
+        prepare(Uri.parse(targetUrl))
     }
 
     override fun play() {

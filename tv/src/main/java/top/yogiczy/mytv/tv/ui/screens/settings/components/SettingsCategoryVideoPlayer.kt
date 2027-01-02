@@ -42,13 +42,15 @@ fun SettingsCategoryVideoPlayer(
 
         item {
             SettingsListItem(
-                headlineContent = "强制音频软解",
-                trailingContent = {
-                    Switch(settingsViewModel.videoPlayerForceAudioSoftDecode, null)
-                },
+                headlineContent = "解码方式",
+                supportingContent = "硬解优先：失败自动切换 ffmpeg 软解（自动模式）",
+                trailingContent = settingsViewModel.videoPlayerDecoderMode.label,
                 onSelected = {
-                    settingsViewModel.videoPlayerForceAudioSoftDecode =
-                        !settingsViewModel.videoPlayerForceAudioSoftDecode
+                    settingsViewModel.videoPlayerDecoderMode = when (settingsViewModel.videoPlayerDecoderMode) {
+                        Configs.VideoPlayerDecoderMode.AUTO -> Configs.VideoPlayerDecoderMode.HARDWARE_FIRST
+                        Configs.VideoPlayerDecoderMode.HARDWARE_FIRST -> Configs.VideoPlayerDecoderMode.SOFTWARE_FIRST
+                        else -> Configs.VideoPlayerDecoderMode.AUTO
+                    }
                 },
             )
         }
