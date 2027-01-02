@@ -69,6 +69,10 @@ jobs:
           sed -i "s/^media3 = .*/media3 = \"$NEW\"/" gradle/libs.versions.toml
           grep '^media3' gradle/libs.versions.toml
 
+      - name: 赋予 Gradle Wrapper 执行权限
+        if: steps.cmp.outputs.update == 'true'
+        run: chmod +x gradlew
+
       - name: 验证编译（正式版）
         id: build
         if: steps.cmp.outputs.update == 'true'

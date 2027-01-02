@@ -47,6 +47,9 @@ jobs:
             echo "tag=tv$VER" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: 赋予 Gradle Wrapper 执行权限
+        run: chmod +x gradlew
+
       - name: 编译正式版 APK
         env:
           KEYSTORE: ${{ github.workspace }}/keystore.jks
