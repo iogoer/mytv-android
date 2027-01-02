@@ -39,6 +39,22 @@ object Constants {
                 name = "默认节目单 51zmt",
                 url = "http://epg.51zmt.top:8000/e1.xml.gz",
             ),
+            EpgSource(
+                name = "节目单 epg.pw",
+                url = "https://epg.pw/xmltv/epg_CN.xml.gz",
+            ),
+            EpgSource(
+                name = "节目单 fanmingming",
+                url = "https://testingcf.jsdelivr.net/gh/fanmingming/live@main/e.xml",
+            ),
+            EpgSource(
+                name = "节目单 zhi35",
+                url = "https://raw.githubusercontent.com/zhi35/iptv/master/epg.xml.gz",
+            ),
+            EpgSource(
+                name = "节目单 VsTV",
+                url = "https://epg.aptv.app/pp.xml.gz",
+            ),
         )
     )
 
